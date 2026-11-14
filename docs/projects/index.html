@@ -35,6 +35,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script type="module" src="../js/user.js"></script>
   <link href="../css/static.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet">
 
   <script src="../js/loader.js"></script>
   <script src="../js/instagram-warning.js" defer></script>
@@ -276,6 +277,39 @@
       border-right: 1px solid var(--border);
       color: var(--text);
       text-align: right;
+    }
+
+    .books-note blockquote.poetry-quote {
+      font-family: 'Amiri', serif !important;
+      container: poetry / inline-size;
+    }
+
+    .poetry-lines {
+      display: grid;
+      grid-template-columns: 1fr;
+      font-size: var(--text-bases);
+    }
+    
+    .poetry-lines .hemistich:nth-child(even) {
+      justify-self: end;
+      text-align: left;
+    }
+    
+    @container poetry (inline-size >= 27em) {
+      .poetry-lines {
+        grid-template-columns: repeat(2, max-content);
+        column-gap: clamp(2rem, 8cqi, 3.5rem);
+        font-size: var(--text-lg);
+      }
+
+      .poetry-lines .hemistich {
+        white-space: nowrap;
+      }
+
+      .poetry-lines .hemistich:nth-child(even) {
+        justify-self: start;
+        text-align: right;
+      }
     }
 
     .book {
@@ -641,11 +675,24 @@ body.popup-open .blur {
       <p>لا أرى نفسي أهلًا للكتابة والتأليف، ولا للتحقيق والتصنيف، وأقولها من باب معرفة قدر نفسي لا تواضعًا.</p>
       <p>وإنما هذان الكتابان أقرب ما يكون لنثر فوائد منتقاة من محاضرات أهل العلم وشروحاتهم...</p>
       <p>فريثما رأيت أنني بفضل ومنة من الله تعالى جمعت قدرًا طيبًا، هممت لترتيبها وتنقيحها وبثّها، لئلا أشابه علماء اليهود والنصارى إذ قال فيهم تعالى:</p>
-      <blockquote>"إِنَّ الَّذِينَ يَكْتُمُونَ مَا أَنزَلْنَا مِنَ الْبَيِّنَاتِ وَالْهُدَىٰ مِن بَعْدِ مَا بَيَّنَّاهُ لِلنَّاسِ فِي الْكِتَابِ ۙ أُولَٰئِكَ يَلْعَنُهُمُ اللَّهُ وَيَلْعَنُهُمُ اللَّاعِنُونَ" س البقرة 159</blockquote>
-      <p>وكذا اتباعًا لقوله ﷺ:</p>
-      <blockquote>"بَلِّغُوا عَنِّي وَلَوْ آيَةً" ص البخاري 3461</blockquote>
+      <blockquote>﴿ إِنَّ الَّذِينَ يَكْتُمُونَ مَا أَنزَلْنَا مِنَ الْبَيِّنَاتِ وَالْهُدَىٰ مِن بَعْدِ مَا بَيَّنَّاهُ لِلنَّاسِ فِي الْكِتَابِ ۙ أُولَٰئِكَ يَلْعَنُهُمُ اللَّهُ وَيَلْعَنُهُمُ اللَّاعِنُونَ﴾
+[ البقرة: 159]</blockquote>
+      <p>قال السعدي في تفسير الاية:</p>
+      <blockquote>«هذه الآية وإن كانت نازلة في أهل الكتاب, وما كتموا من شأن الرسول ﷺ وصفاته, فإن حكمها عام لكل من اتصف بكتمان ما أنزل الله { مِنَ الْبَيِّنَاتِ } الدالات على الحق المظهرات له، { وَالْهُدَى } وهو العلم الذي تحصل به الهداية إلى الصراط المستقيم, ويتبين به طريق أهل النعيم, من طريق أهل الجحيم، فإن الله أخذ الميثاق على أهل العلم, بأن يبينوا الناس ما منّ الله به عليهم من علم الكتاب ولا يكتموه،»</blockquote>
+      <!-- <blockquote>﴿وَإِذْ أَخَذَ اللَّهُ مِيثَاقَ الَّذِينَ أُوتُوا الْكِتَابَ لَتُبَيِّنُنَّهُ لِلنَّاسِ وَلَا تَكْتُمُونَهُ فَنَبَذُوهُ وَرَاءَ ظُهُورِهِمْ وَاشْتَرَوْا بِهِ ثَمَنًا قَلِيلًا فَبِئْسَ مَا يَشْتَرُونَ﴾ [آل عمران: 187]</blockquote> -->
+      <!-- <p>وكذا اتباعًا لقوله ﷺ:</p>
+      <blockquote>"بَلِّغُوا عَنِّي وَلَوْ آيَةً" أخرجه البخاري 3461</blockquote> -->
       <p>وطلبًا من الله أن يبارك لي فيما وهبني، فإن بركة العلم نشره، كما أنشد الكريزي رحمه الله تعالى:</p>
-      <blockquote>استفِدْ ما استطعتَ من علمٍ وكُنْ<br>عاملًا بالعلمِ والناسَ أَفِدِ<br>مَنْ يُفِدْهمْ يَجْزِهِ اللهُ بهِ<br>وسيُغني اللهُ عمّن لم يُفِدْ</blockquote>
+      <blockquote class="poetry-quote">
+        <div class="poetry-lines">
+          <span class="hemistich">استفِدْ ما استطعتَ من علمٍ وكُنْ</span>
+          <span class="hemistich">عـــامـلًا بالعلـمِ والناسَ أَفِدِ</span>
+          <span class="hemistich">
+            مَـنْ يُــفِــدْهـمْ يَــجْــزِهِ الـلــهُ بــهِ
+          </span>
+          <span class="hemistich">وسـيُـغـنـي الـلــهُ عمّن لم يُفِدْ</span>
+        </div>
+      </blockquote>
     </aside>
     <div class="books-row" id="books-row"></div>
   </div>
