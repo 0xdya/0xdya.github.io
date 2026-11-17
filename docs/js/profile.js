@@ -286,7 +286,8 @@ function loadProfile(currentUser) {
             }
         });
 
-        saveSocialBtn.addEventListener("click", async () => {
+        saveSocialBtn?.addEventListener("click", async () => {
+            if (!platformSelect || !socialInput) return;
             const platform = platformSelect.value;
             const username = socialInput.value.trim().replace(/^@/, "");
             if (!username) { alert("يرجى إدخال اسم المستخدم."); return; }
@@ -305,9 +306,19 @@ function loadProfile(currentUser) {
             }
         });
 
-        logoutBtn.addEventListener("click", async () => {
-            try { await signOut(auth); window.location.href = "../"; }
-            catch (e) { console.error(e); }
+        logoutBtn?.addEventListener("click", async () => {
+            logoutBtn.disabled = true;
+            logoutBtn.textContent = "جاري تسجيل الخروج...";
+            try {
+                await signOut(auth);
+                localStorage.removeItem("userData");
+                window.location.replace("../");
+            } catch (e) {
+                console.error("فشل تسجيل الخروج:", e);
+                alert("فشل تسجيل الخروج: " + (e.message || e.code || "خطأ غير معروف"));
+                logoutBtn.disabled = false;
+                logoutBtn.textContent = "تسجيل الخروج";
+            }
         });
     }
 
