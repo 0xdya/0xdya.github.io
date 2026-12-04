@@ -239,7 +239,6 @@ border-left: 3px solid var(--accent);
             display: flex;
             /* gap: 8px; */
             /* margin-bottom: 16px; */
-            animation: fadeUp 0.25s ease;
         }
         @keyframes fadeUp {
             from {
@@ -500,7 +499,9 @@ border-left: 3px solid var(--accent);
             margin: .25rem 0;
             display: flex;
             flex-direction: column;
-
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity .4s ease-out, transform .4s ease-out;
         }
         /* .hr{
             align-self: center;
