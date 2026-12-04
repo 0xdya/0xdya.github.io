@@ -67,9 +67,9 @@
             const emojiRegex = /(\p{Emoji_Presentation}|\p{Extended_Pictographic})/gu;
             safeHtml = safeHtml.replace(emojiRegex, '<span style="font-family: system-ui, -apple-system, sans-serif; display: inline-block; vertical-align: middle; margin: 0 1px; direction: ltr;">$1</span>');
 
-            return `<span style="font-family: 'Vazirmatn', sans-serif !important; direction: rtl; display: block;">${safeHtml}</span>`;
+            return `<span style="font-family: 'Vazirmatn', sans-serif !important; direction: rtl; display: block; white-space: pre-wrap; overflow-wrap: break-word;">${safeHtml}</span>`;
         }
-        return `<span style="font-family: 'JetBrains Mono', monospace !important; direction: ltr; display: block;font-size:var(--text-sm)">${safeHtml}</span>`;
+        return `<span style="font-family: 'JetBrains Mono', monospace !important; direction: ltr; display: block; font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: break-word;">${safeHtml}</span>`;
     }
 
     function escapeHtmlAttr(str = "") {
