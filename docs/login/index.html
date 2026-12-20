@@ -301,6 +301,38 @@
                 max-width: 200px;
             }
     
+            .modal-content button:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+
+            .name-hint {
+                color: #888 !important;
+                font-size: 0.78rem !important;
+                margin: -0.5rem 0 0.75rem !important;
+                text-align: center !important;
+            }
+
+            .name-status {
+                min-height: 1.3em;
+                font-size: 0.85rem;
+                margin-bottom: 0.75rem;
+                text-align: center;
+                direction: rtl;
+            }
+
+            .name-status.ok {
+                color: #2ecc71;
+            }
+
+            .name-status.err {
+                color: #ff5c5c;
+            }
+
+            .name-status.checking {
+                color: #aaa;
+            }
+
             .modal-content p {
                 color: #aaa;
                 margin-bottom: 1rem;
@@ -378,8 +410,10 @@
         <div id="nameModal" style="display: none;" class="modal">
             <div class="modal-content">
                 <h2>مرحبا بييك 🐐</h2>
-                <input type="text" id="nameInput" placeholder="ختار اسم يكون اكبر من 3 حروف"/>
-                <button id="saveNameBtn">حفظ</button>
+                <p class="name-hint">الأحرف العربية أو الإنجليزية والأرقام والشرطة السفلية (_) فقط، والعدد من 3 إلى 30 حرفاً</p>
+                <input type="text" id="nameInput" maxlength="30" autocomplete="username" dir="auto" placeholder="اختر اسم مستخدم فريد (3 أحرف على الأقل)"/>
+                <div id="nameStatus" class="name-status" aria-live="polite"></div>
+                <button id="saveNameBtn" type="button">حفظ</button>
             </div>
         </div>
 

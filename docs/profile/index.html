@@ -587,6 +587,36 @@
       transition: width .3s;
     }
 
+    .duplicate-notice {
+      display: none;
+      margin: var(--space-3) 0;
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid rgba(244, 173, 33, .45);
+      border-radius: var(--rs);
+      background: rgba(244, 173, 33, .08);
+      color: #f6c453;
+      font-size: var(--text-xs);
+      line-height: 1.7;
+    }
+
+    .name-edit-status {
+      min-height: 1.2em;
+      margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+      font-size: var(--text-xs);
+    }
+
+    .name-edit-status.ok {
+      color: var(--green);
+    }
+
+    .name-edit-status.err {
+      color: var(--danger);
+    }
+
+    .name-edit-status.checking {
+      color: var(--muted);
+    }
+
 
     #bannerFileInput,
     #avatarFileInput {
@@ -654,6 +684,7 @@
       </div>
       <div class="profile-body">
 
+        <div id="duplicateNotice" class="duplicate-notice" role="status"></div>
         <div id="displayBioInput"></div>
         <div id="statusEl"><span class="dot"></span><span id="statusText">—</span></div>
         <div class="handle" id="handleEl"></div>
@@ -680,7 +711,8 @@
           </div>
           
           <p class="edit-label">اسم المستخدم</p>
-          <input type="text" id="displayNameInput" class="edit-field" placeholder="اسم مستخدم جديد" />
+          <input type="text" id="displayNameInput" class="edit-field" maxlength="30" autocomplete="username" dir="auto" placeholder="اسم مستخدم جديد (3 إلى 30 حرفاً)" />
+          <div id="nameEditStatus" class="name-edit-status" aria-live="polite"></div>
           
           <p class="edit-label">النبذة التعريفية</p>
           <textarea id="bioInput" class="edit-field" rows="3" placeholder="اكتب شيئاً..."></textarea>
