@@ -15,6 +15,10 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/fi
 import { ref, get, runTransaction } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-database.js";
 import timeAr from "https://cdn.jsdelivr.net/npm/time-ar@2.1.0/+esm";
 
+const toNameKey = name => String(name || "").normalize("NFC").trim().toLowerCase();
+const buildProfileHref = (name, uid, isDuplicate) =>
+    `https://0xdya.vercel.app/@${encodeURIComponent(name || "user").replace(/'/g, "%27")}${isDuplicate && uid ? `?uid=${encodeURIComponent(uid)}` : ""}`;
+
 enableIndexedDbPersistence(db).catch((err) => {
     if (err.code == 'failed-precondition') {
         console.warn("Persistence failed: Multiple tabs open");
@@ -52,29 +56,29 @@ function getJoinedText(createdAt) {
     }
 }
 
-function applyUserUI(photoURL, name) {
+function applyUserUI(photoURL, name, isLoggedIn = Boolean(photoURL || name)) {
     const container = document.getElementById("userPhotoContainer");
     if (!container) return;
 
     const navbars = document.querySelectorAll(".navbar");
     const navbar = navbars[1];
     if (navbar) {
-        navbar.classList.toggle("nav-logged", !!(photoURL || name));
+        navbar.classList.toggle("nav-logged", isLoggedIn);
     }
 
     container.innerHTML = "";
 
-    if (photoURL || name) {
+    if (isLoggedIn) {
         const link = document.createElement("a");
         link.className = "nav-item user_photo_href";
-        link.href = "https://0xdya.vercel.app/profile/";
+        link.href = "/profile/";
         link.style.display = "flex";
         link.style.alignItems = "center";
         link.style.justifyContent = "center";
 
         const img = document.createElement("img");
-        img.src = photoURL || "../img/user.jpg";
-        img.alt = "البروفايل";
+        img.src = photoURL || "/img/user.jpg";
+        img.alt = name || "البروفايل";
         img.style.width = "28px";
         img.style.height = "28px";
         img.style.borderRadius = "6px";
@@ -90,7 +94,7 @@ function applyUserUI(photoURL, name) {
     } else {
         const link = document.createElement("a");
         link.className = "nav-item";
-        link.href = "https://0xdya.vercel.app/login/";
+        link.href = "/login/";
         link.innerHTML = `
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -222,6 +226,12 @@ function render() {
         return;
     }
 
+    const nameCounts = new Map();
+    for (const u of allUsers) {
+        const key = toNameKey(u.name);
+        if (key) nameCounts.set(key, (nameCounts.get(key) || 0) + 1);
+    }
+
     usersDiv.innerHTML = filtered.map((user, i) => {
         const joinedText = getJoinedText(user.createdAt);
         const role = user.role || "user";
@@ -232,10 +242,11 @@ function render() {
         const safeRole = escapeHtmlAttr(role);
         const safeRoleLabel = escapeHtmlAttr(roleLabel);
         const safePhoto = escapeHtmlAttr(photo);
-        const encodedName = encodeURIComponent(name);
+        const isDuplicate = (nameCounts.get(toNameKey(name)) || 0) > 1;
+        const profileHref = escapeHtmlAttr(buildProfileHref(name, user.uid || "", isDuplicate));
         return `
       <div class="user-card" style="animation-delay:${i * 10}ms"
-           onclick="location.href='https://0xdya.vercel.app/@${encodedName}'">
+           data-href="${profileHref}" tabindex="0" role="link">
         <img src="${safePhoto}" alt="${safeName}" onerror="this.src='../img/user.jpg'">
         <div class="name_and_role">
           <span>${safeName}</span>
@@ -269,10 +280,29 @@ function loadUsers() {
     const usersDiv = document.getElementById("users");
     if (!usersDiv) return;
 
+    if (!usersDiv.dataset.boundClick) {
+        usersDiv.dataset.boundClick = "1";
+        usersDiv.addEventListener("click", (e) => {
+            const card = e.target.closest(".user-card[data-href]");
+            if (card?.dataset.href) {
+                window.location.href = card.dataset.href;
+            }
+        });
+        usersDiv.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                const card = e.target.closest(".user-card[data-href]");
+                if (card?.dataset.href) {
+                    e.preventDefault();
+                    window.location.href = card.dataset.href;
+                }
+            }
+        });
+    }
+
     showSkeleton();
     const q = query(collection(db, "users"), orderBy("createdAt", "asc"));
     onSnapshot(q, snap => {
-        allUsers = snap.docs.map(d => d.data());
+        allUsers = snap.docs.map(d => ({ ...d.data(), uid: d.data().uid || d.id }));
         render();
     }, error => {
         console.error("Error loading users:", error);
@@ -284,10 +314,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (cached) {
         try {
             const data = JSON.parse(cached);
-            applyUserUI(data.photo, data.name);
+            applyUserUI(data.photo, data.name, Boolean(data.name || data.uid));
         } catch (_) {}
     } else {
-        applyUserUI(null, null);
+        applyUserUI(null, null, false);
     }
 
     if (document.getElementById("counter")) {
@@ -305,33 +335,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
     onAuthStateChanged(auth, async (user) => {
         if (user) {
-            applyUserUI(user.photoURL, user.displayName);
             const now = Date.now();
-            const cachedData = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+            let cachedData = {};
+            try {
+                cachedData = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}");
+            } catch (_) {
+                cachedData = {};
+            }
 
-            if (now - (cachedData.lastUpdate || 0) > UPDATE_INTERVAL) {
+            const hasValidCacheForUser = cachedData.uid === user.uid && Boolean(cachedData.name);
+            if (hasValidCacheForUser) {
+                applyUserUI(cachedData.photo || user.photoURL, cachedData.name, true);
+            } else {
+                applyUserUI(user.photoURL, null, true);
+            }
+
+            if (!hasValidCacheForUser || now - (cachedData.lastUpdate || 0) > UPDATE_INTERVAL) {
                 try {
                     const userRef = doc(db, "users", user.uid);
                     const userSnap = await getDoc(userRef);
 
                     if (userSnap.exists()) {
+                        const data = userSnap.data() || {};
+                        const resolvedName = data.name || null;
+                        const resolvedPhoto = data.photo || user.photoURL || null;
                         const updates = {
                             lastLogin: serverTimestamp()
                         };
-                        if (user.photoURL && user.photoURL !== userSnap.data().photo) {
+                        if (user.photoURL && !data.photo) {
                             updates.photo = user.photoURL;
                         }
                         await updateDoc(userRef, updates);
+                        applyUserUI(resolvedPhoto, resolvedName, true);
+                        if (resolvedName) {
+                            localStorage.setItem(CACHE_KEY, JSON.stringify({
+                                uid: user.uid,
+                                photo: resolvedPhoto,
+                                name: resolvedName,
+                                lastUpdate: now
+                            }));
+                        }
                     }
-
-                    localStorage.setItem(CACHE_KEY, JSON.stringify({photo: user.photoURL, name: user.displayName, lastUpdate: now}));
                 } catch (error) {
                     console.error("❌ Error updating user status:", error);
                 }
             }
         } else {
             localStorage.removeItem(CACHE_KEY);
-            applyUserUI(null, null);
+            applyUserUI(null, null, false);
         }
     });
 });
