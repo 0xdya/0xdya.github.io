@@ -81,6 +81,32 @@
             .replace(/'/g, "&#39;");
     }
 
+    function hasDuplicateName(name, uid, usersMapOrObj) {
+        if (!name || !uid || !usersMapOrObj) return false;
+        const targetKey = String(name).normalize("NFC").trim().toLowerCase();
+        if (!targetKey) return false;
+
+        const entries = usersMapOrObj instanceof Map
+            ? usersMapOrObj.entries()
+            : Object.entries(usersMapOrObj);
+
+        for (const [otherUid, otherData] of entries) {
+            if (!otherUid || otherUid === uid) continue;
+            const otherKey = String(otherData?.name || "").normalize("NFC").trim().toLowerCase();
+            if (otherKey === targetKey) return true;
+        }
+        return false;
+    }
+
+    function buildProfileHref(name, uid, usersMapOrObj) {
+        const encodedName = encodeURIComponent(name || "user").replace(/'/g, "%27");
+        const base = `https://0xdya.vercel.app/@${encodedName}`;
+        if (uid && hasDuplicateName(name, uid, usersMapOrObj)) {
+            return `${base}?uid=${encodeURIComponent(uid)}`;
+        }
+        return base;
+    }
+
     function sortComments(a, b) {
         const aPinned = !!a.pinned;
         const bPinned = !!b.pinned;
@@ -124,7 +150,7 @@
         const timeStr = formatDate(reply.timestampMs);
         const safeName = escapeHtmlAttr(u.name || "user");
         const safePhoto = escapeHtmlAttr(u.photo || DEFAULT_AVATAR);
-        const encodedName = encodeURIComponent(u.name || "user");
+        const profileHref = escapeHtmlAttr(buildProfileHref(u.name || "user", reply.uid, options.usersMapOrObj));
         const safeReplyId = escapeHtmlAttr(reply.id);
         const safeCommentId = escapeHtmlAttr(commentId);
         const safeUid = escapeHtmlAttr(reply.uid || "");
@@ -135,14 +161,14 @@
         card.dataset.uid = reply.uid || "";
         card.style.display = "flex";
         card.innerHTML = `
-            <a class="reply-author-link" href="https://0xdya.vercel.app/@${encodedName}" target="_blank" style="flex-shrink:0;">
+            <a class="reply-author-link" href="${profileHref}" target="_blank" style="flex-shrink:0;">
                 <img class="reply-author-img" src="${safePhoto}" alt="${safeName}"
                      style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--border);margin-top:2px;">
             </a>
             <div style="flex:1;min-width:0;">
                 <div class="reply-bubble">
                     <div class="reply-author" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <a class="reply-author-name" href="https://0xdya.vercel.app/@${encodedName}" target="_blank"
+                        <a class="reply-author-name" href="${profileHref}" target="_blank"
                             style="color:inherit;text-decoration:none;font-weight:600;font-size:.825rem;">${safeName}</a>
                         <span class="reply-author-badges" style="display:contents;">${u.verified ? VERIFIED_SVG : ""}${getRoleIcon(u.role)}</span>
                         <span class="reply-time" style="opacity:.6;font-size:.7rem;">· ${timeStr}</span>
@@ -165,7 +191,7 @@
         const timeStr = formatDate(comment.timestampMs);
         const safeName = escapeHtmlAttr(u.name || "user");
         const safePhoto = escapeHtmlAttr(u.photo || DEFAULT_AVATAR);
-        const encodedName = encodeURIComponent(u.name || "user");
+        const profileHref = escapeHtmlAttr(buildProfileHref(u.name || "user", comment.uid, usersMapOrObj));
         const safeCommentId = escapeHtmlAttr(comment.id);
         const safeViewerAvatar = escapeHtmlAttr(currentUser?.photoURL || DEFAULT_AVATAR);
 
@@ -178,14 +204,14 @@
         wrap.innerHTML = `
         <div class="comment-card" id="comment-${safeCommentId}">
             <div class="comment-avatar">
-                <a class="comment-author-link" href="https://0xdya.vercel.app/@${encodedName}" target="_blank">
+                <a class="comment-author-link" href="${profileHref}" target="_blank">
                     <img class="comment-author-img" src="${safePhoto}" alt="${safeName}">
                 </a>
             </div>
             <div class="comment-body">
                 <div class="comment-bubble ${comment.pinned ? "pinned" : ""}">
                     <div class="bubble-author" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <a class="comment-author-name" href="https://0xdya.vercel.app/@${encodedName}" target="_blank"
+                        <a class="comment-author-name" href="${profileHref}" target="_blank"
                            style="color:inherit;font-weight:600;">${safeName}</a>
                         <span class="comment-author-badges" style="display:contents;">${u.verified ? VERIFIED_SVG : ""}${getRoleIcon(u.role)}</span>
                         <span class="comment-time" style="opacity:.6;font-size:.75rem;">٠ ${timeStr}</span>
@@ -214,11 +240,12 @@
             const repliesDiv = wrap.querySelector(`#replies-${CSS.escape(comment.id)}`);
             if (repliesDiv) {
                 const frag = document.createDocumentFragment();
+                const replyOptions = { ...options, usersMapOrObj };
                 for (const reply of comment.replies) {
                     const replyUser = usersMapOrObj instanceof Map
                         ? (usersMapOrObj.get(reply.uid) || DEFAULT_USER)
                         : (usersMapOrObj?.[reply.uid] || DEFAULT_USER);
-                    frag.appendChild(createReplyElement(comment.id, reply, replyUser, options));
+                    frag.appendChild(createReplyElement(comment.id, reply, replyUser, replyOptions));
                 }
                 repliesDiv.appendChild(frag);
             }
@@ -282,6 +309,7 @@
         getRoleIcon,
         escapeHtml,
         escapeHtmlAttr,
+        buildProfileHref,
         sortComments,
         readCache,
         writeCache,

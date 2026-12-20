@@ -2,7 +2,7 @@ import { auth, db } from "./firebase.js";
 import {
     collection, addDoc, deleteDoc, doc, query,
     orderBy, serverTimestamp, onSnapshot, getDocs,
-    getDoc, setDoc, increment, updateDoc
+    getDoc, increment, updateDoc
 } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
 
@@ -88,8 +88,8 @@ async function adjustCommentCount(uid, delta) {
         await updateDoc(doc(db, "users", uid), {
             commentCount: increment(delta)
         });
-    } catch {
-        await setDoc(doc(db, "users", uid), { commentCount: increment(delta) }, { merge: true });
+    } catch (err) {
+        console.warn("Could not adjust commentCount:", err);
     }
 }
 
@@ -169,8 +169,7 @@ async function getUserData(uid, forceRefresh = false) {
 function updateAuthorElementsInDOM(uid, u) {
     if (!commentsList) return;
     const escapedUid = CSS.escape(uid);
-    const encodedName = encodeURIComponent(u.name || "user");
-    const profileHref = `https://0xdya.vercel.app/@${encodedName}`;
+    const profileHref = C.buildProfileHref(u.name || "user", uid, userCache);
     const badgesHtml = `${u.verified ? C.VERIFIED_SVG : ""}${C.getRoleIcon(u.role)}`;
 
     commentsList.querySelectorAll(`.comment-tst[data-uid="${escapedUid}"]`).forEach(wrap => {
@@ -279,7 +278,8 @@ function renderRepliesIntoDOM(commentId, replies) {
         const userData = userCache.get(reply.uid) || C.DEFAULT_USER;
         fragment.appendChild(C.createReplyElement(commentId, reply, userData, {
             currentUser,
-            currentUserData
+            currentUserData,
+            usersMapOrObj: userCache
         }));
     }
     repliesDiv.replaceChildren(fragment);
@@ -627,7 +627,11 @@ onAuthStateChanged(auth, async user => {
         try {
             const snap = await getDoc(userRef);
             if (snap.exists()) {
-                currentUserData = { role: snap.data().role || null };
+                const userData = snap.data();
+                currentUserData = { role: userData.role || null };
+                if (currentUserAvatar && userData.photo) {
+                    currentUserAvatar.src = userData.photo;
+                }
             } else {
                 currentUserData = null;
             }
