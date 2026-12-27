@@ -220,9 +220,22 @@ module.exports = async function handler(req, res) {
         });
     }
 
+    const missingMailEnv = [];
+    if (!process.env.GMAIL_USER) missingMailEnv.push("GMAIL_USER");
+    if (!process.env.GMAIL_APP_PASSWORD) missingMailEnv.push("GMAIL_APP_PASSWORD");
+    if (missingMailEnv.length > 0) {
+        console.error("OTP config error: missing env var(s):", missingMailEnv.join(", "));
+        return res.status(500).json({
+            error: "تعذر إرسال رمز التحقق. حاول مرة أخرى لاحقًا."
+        });
+    }
+
     const otpRef = db
         .collection("otp_codes")
         .doc(documentIdFor(email));
+
+    let stage = "firestore";
+    let otpWritten = false;
 
     try {
         const existing = await otpRef.get();
@@ -248,7 +261,9 @@ module.exports = async function handler(req, res) {
             lastSentAt: Timestamp.fromMillis(now),
             expiresAt: Timestamp.fromMillis(now + OTP_TTL_MS)
         });
+        otpWritten = true;
 
+        stage = "mail";
         const emailContent = buildOtpEmail(code);
 
         await transporter.sendMail({
@@ -264,12 +279,19 @@ module.exports = async function handler(req, res) {
         });
 
     } catch (error) {
-        console.error("OTP request error:", error);
+        console.error("OTP request error:", {
+            stage,
+            code: error?.code,
+            responseCode: error?.responseCode,
+            message: error?.message
+        });
 
-        try {
-            await otpRef.delete();
-        } catch (deleteError) {
-            console.error("Failed to clean up OTP:", deleteError);
+        if (otpWritten) {
+            try {
+                await otpRef.delete();
+            } catch (deleteError) {
+                console.error("Failed to clean up OTP:", deleteError);
+            }
         }
 
         return res.status(500).json({
