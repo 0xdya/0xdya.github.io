@@ -2,7 +2,7 @@ import { auth, db } from "./firebase.js";
 import {
     collection, addDoc, deleteDoc, doc, query,
     orderBy, serverTimestamp, onSnapshot, getDocs,
-    getDoc, increment, updateDoc
+    getDoc, getDocFromServer, increment, updateDoc
 } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-firestore.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.9.1/firebase-auth.js";
 
@@ -24,17 +24,12 @@ let saveCacheTimer = null;
 
 const userCache = new Map();
 const userPending = new Map();
+const fetchedThisLoad = new Set();
 const entriesMap = new Map();
 const syncedRepliesOnLoad = new Set();
 
 const boot = window.__commentsBootstrapped || null;
 const hadCache = Boolean(boot && boot.cache);
-
-if (boot?.cache?.users) {
-    for (const [uid, data] of Object.entries(boot.cache.users)) {
-        userCache.set(uid, data);
-    }
-}
 
 if (boot?.sorted) {
     for (const c of boot.sorted) {
@@ -60,7 +55,11 @@ function saveCacheNow() {
 
     const usersObj = {};
     for (const [uid, data] of userCache.entries()) {
-        usersObj[uid] = data;
+        usersObj[uid] = {
+            photo: data.photo || C.DEFAULT_AVATAR,
+            role: data.role || null,
+            verified: Boolean(data.verified)
+        };
     }
 
     const commentsArr = [...entriesMap.values()]
@@ -144,18 +143,25 @@ async function getUserData(uid, forceRefresh = false) {
 
     const req = (async () => {
         try {
-            const snap = await getDoc(doc(db, "users", uid));
+            const userRef = doc(db, "users", uid);
+            let snap;
+            try {
+                snap = await getDocFromServer(userRef);
+            } catch {
+                snap = await getDoc(userRef);
+            }
             const d = snap.exists() ? snap.data() : {};
             const data = {
                 name: d.name || "user",
                 photo: d.photo || d.avatar || C.DEFAULT_AVATAR,
                 role: d.role || null,
-                verified: d.verified || false,
-                cachedAt: Date.now()
+                verified: d.verified || false
             };
             userCache.set(uid, data);
+            fetchedThisLoad.add(uid);
             return data;
-        } catch {
+        } catch (err) {
+            console.warn("Failed to load user:", uid, err);
             return userCache.get(uid) || { ...C.DEFAULT_USER };
         } finally {
             userPending.delete(uid);
@@ -169,7 +175,9 @@ async function getUserData(uid, forceRefresh = false) {
 function updateAuthorElementsInDOM(uid, u) {
     if (!commentsList) return;
     const escapedUid = CSS.escape(uid);
-    const profileHref = C.buildProfileHref(u.name || "user", uid, userCache);
+    const profileHref = typeof C.buildProfileHref === "function"
+        ? C.buildProfileHref(u.name || "user", uid, userCache)
+        : `https://0xdya.vercel.app/@${encodeURIComponent(u.name || "user")}`;
     const badgesHtml = `${u.verified ? C.VERIFIED_SVG : ""}${C.getRoleIcon(u.role)}`;
 
     commentsList.querySelectorAll(`.comment-tst[data-uid="${escapedUid}"]`).forEach(wrap => {
@@ -213,42 +221,28 @@ function updateAuthorElementsInDOM(uid, u) {
     });
 }
 
-async function refreshStaleUsers() {
-    const now = Date.now();
-    const staleUids = new Set();
+async function refreshUsersOnLoad() {
+    const uidsToRefresh = new Set();
 
     for (const entry of entriesMap.values()) {
-        if (entry.uid) {
-            const cached = userCache.get(entry.uid);
-            if (!cached || now - (cached.cachedAt || 0) > C.USER_REFRESH_TTL) {
-                staleUids.add(entry.uid);
-            }
+        if (entry.uid && !fetchedThisLoad.has(entry.uid)) {
+            uidsToRefresh.add(entry.uid);
         }
         for (const r of entry.replies || []) {
-            if (r.uid) {
-                const cached = userCache.get(r.uid);
-                if (!cached || now - (cached.cachedAt || 0) > C.USER_REFRESH_TTL) {
-                    staleUids.add(r.uid);
-                }
+            if (r.uid && !fetchedThisLoad.has(r.uid)) {
+                uidsToRefresh.add(r.uid);
             }
         }
     }
 
-    if (staleUids.size === 0) return;
+    if (uidsToRefresh.size === 0) return;
 
-    let anyUpdated = false;
-    await Promise.all([...staleUids].map(async uid => {
-        const prev = userCache.get(uid);
+    await Promise.all([...uidsToRefresh].map(async uid => {
         const next = await getUserData(uid, true);
-        if (!prev || prev.name !== next.name || prev.photo !== next.photo || prev.role !== next.role || prev.verified !== next.verified) {
-            updateAuthorElementsInDOM(uid, next);
-            anyUpdated = true;
-        } else {
-            anyUpdated = true; // refresh cachedAt in cache
-        }
+        updateAuthorElementsInDOM(uid, next);
     }));
 
-    if (anyUpdated) scheduleSaveCache();
+    scheduleSaveCache();
 }
 
 function repliesAreEqual(a = [], b = []) {
@@ -477,9 +471,11 @@ function loadComments() {
 
         syncAuthControls();
 
-        if (!snapshot.metadata.fromCache && !initialServerSyncDone) {
-            initialServerSyncDone = true;
-            refreshStaleUsers();
+        if (!initialServerSyncDone) {
+            if (!snapshot.metadata.fromCache) {
+                initialServerSyncDone = true;
+            }
+            refreshUsersOnLoad();
         }
     });
 }

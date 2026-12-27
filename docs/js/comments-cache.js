@@ -1,5 +1,6 @@
 (function () {
-    const CACHE_KEY = "comments_cache_v1";
+    const CACHE_KEY = "comments_cache_v2";
+    try { localStorage.removeItem("comments_cache_v1"); } catch {}
     const USER_REFRESH_TTL = 10 * 60 * 1000;
     const DEFAULT_AVATAR = "https://0xdya.vercel.app/img/user.jpg";
     const DEFAULT_USER = {
@@ -130,10 +131,20 @@
 
     function writeCache(usersObj, commentsArr) {
         try {
+            const sanitizedUsers = {};
+            if (usersObj && typeof usersObj === "object") {
+                for (const [uid, u] of Object.entries(usersObj)) {
+                    sanitizedUsers[uid] = {
+                        photo: u?.photo || DEFAULT_AVATAR,
+                        role: u?.role || null,
+                        verified: Boolean(u?.verified)
+                    };
+                }
+            }
             localStorage.setItem(CACHE_KEY, JSON.stringify({
                 version: 1,
                 updatedAt: Date.now(),
-                users: usersObj,
+                users: sanitizedUsers,
                 comments: commentsArr
             }));
         } catch {
@@ -147,10 +158,12 @@
         const currentUserData = options.currentUserData || null;
         const isOwner = Boolean(currentUser && (currentUser.uid === reply.uid || currentUserData?.role === "owner"));
 
+        const isBootstrap = Boolean(options.isBootstrap);
         const timeStr = formatDate(reply.timestampMs);
-        const safeName = escapeHtmlAttr(u.name || "user");
+        const displayName = isBootstrap ? "..." : (u.name || "user");
+        const safeName = escapeHtmlAttr(displayName);
         const safePhoto = escapeHtmlAttr(u.photo || DEFAULT_AVATAR);
-        const profileHref = escapeHtmlAttr(buildProfileHref(u.name || "user", reply.uid, options.usersMapOrObj));
+        const profileHref = isBootstrap ? "#" : escapeHtmlAttr(buildProfileHref(u.name || "user", reply.uid, options.usersMapOrObj));
         const safeReplyId = escapeHtmlAttr(reply.id);
         const safeCommentId = escapeHtmlAttr(commentId);
         const safeUid = escapeHtmlAttr(reply.uid || "");
@@ -188,10 +201,12 @@
         const currentUserData = options.currentUserData || null;
         const isOwner = Boolean(currentUser && (currentUser.uid === comment.uid || currentUserData?.role === "owner"));
 
+        const isBootstrap = Boolean(options.isBootstrap);
         const timeStr = formatDate(comment.timestampMs);
-        const safeName = escapeHtmlAttr(u.name || "user");
+        const displayName = isBootstrap ? "..." : (u.name || "user");
+        const safeName = escapeHtmlAttr(displayName);
         const safePhoto = escapeHtmlAttr(u.photo || DEFAULT_AVATAR);
-        const profileHref = escapeHtmlAttr(buildProfileHref(u.name || "user", comment.uid, usersMapOrObj));
+        const profileHref = isBootstrap ? "#" : escapeHtmlAttr(buildProfileHref(u.name || "user", comment.uid, usersMapOrObj));
         const safeCommentId = escapeHtmlAttr(comment.id);
         const safeViewerAvatar = escapeHtmlAttr(currentUser?.photoURL || DEFAULT_AVATAR);
 
@@ -285,7 +300,7 @@
         const animatedElements = [];
         for (const comment of sorted) {
             const userData = cache.users[comment.uid] || DEFAULT_USER;
-            const el = createCommentElement(comment, userData, cache.users);
+            const el = createCommentElement(comment, userData, cache.users, { isBootstrap: true });
             animatedElements.push(el);
             frag.appendChild(el);
         }
