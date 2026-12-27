@@ -111,6 +111,7 @@
             #error {
                 color: red;
                 margin-top: 10px;
+                direction: rtl;
             }
 
             p {
@@ -168,6 +169,11 @@
                 color: white;
                 border: 1px solid #444;
                 position: relative;
+            }
+            #emailInput::placeholder {
+                direction: rtl;
+                text-align: right;
+                unicode-bidi: plaintext;
             }
 
             input[type="email"] {
@@ -410,7 +416,8 @@
         <div id="nameModal" style="display: none;" class="modal">
             <div class="modal-content">
                 <h2>مرحبا بييك 🐐</h2>
-                <p class="name-hint">الأحرف العربية أو الإنجليزية والأرقام والشرطة السفلية (_) فقط، والعدد من 3 إلى 30 حرفاً</p>
+                <p class="name-hint">
+                    مسموح فقط بـالأحرف العربية أو الإنجليزية والأرقام والشرطة السفلية (_)، والعدد من 3 إلى 30 حرفاً</p>
                 <input type="text" id="nameInput" maxlength="30" autocomplete="username" dir="auto" placeholder="اختر اسم مستخدم فريد (3 أحرف على الأقل)"/>
                 <div id="nameStatus" class="name-status" aria-live="polite"></div>
                 <button id="saveNameBtn" type="button">حفظ</button>
@@ -421,7 +428,7 @@
             <div class="modal-content">
                 <h2>تأكيد الرمز</h2>
                 <p style="">ادخل الرمز المكون من 6 أرقام الذي تم ارساله إلى بريدك الإلكتروني.</p>
-                <input type="text" id="otpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" pattern="[0-9]*" inputmode="numeric"/>
+                <input type="number" id="otpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" pattern="[0-9]*"/>
                 <button id="confirmOtpBtn">تأكيد</button>
                 <button id="cancelOtpBtn" type="button">إلغاء</button>
             </div>
@@ -457,7 +464,7 @@
 
             <div id="login-buttons">
                 <div id="emailLoginBox" dir="rtl">
-                    <input type="email" id="emailInput" placeholder="البريد الالكتروني (لارسال التحقق)"/>
+                    <input type="email" dir="ltr" id="emailInput" placeholder="البريد الالكتروني (لارسال التحقق)"/>
                     <div id="sendLoginLink">ارسال رمز التحقق 📨</div>
                 </div>
             </div>

@@ -359,7 +359,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const email = elements.emailInput.value.trim();
         const allowedEmailDomains = ["gmail.com", "proton.me", "protonmail.com", "pm.me", "outlook.com", "yahoo.com"];
         const emailDomain = email.toLowerCase().split("@")[1];
-        if (!email.includes("@")) { if (elements.errorEl) elements.errorEl.textContent = "._. ادخل بريداً إلكترونياً صحيحاً"; return; }
+        if (!email.includes("@")) { if (elements.errorEl) elements.errorEl.textContent = "ادخل بريداً إلكترونياً صحيحاً ._."; return; }
         if (!allowedEmailDomains.includes(emailDomain)) { if (elements.errorEl) elements.errorEl.textContent = "مسموح فقط ببريد Gmail أو Proton أو Outlook أو Yahoo"; return; }
         try {
             const response = await fetch("/api/send-otp", {
